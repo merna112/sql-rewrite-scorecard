@@ -357,6 +357,7 @@ def classify_operand(
         return "UNRESOLVED_COL", key, info
     return "EXPR", format_tokens(unwrapped).lower(), None
 
+
 def _check_forbids_null(tokens: list[Token], column: str) -> bool:
     conjuncts: list[list[Token]] = [[]]
     depth = 0
