@@ -24,7 +24,7 @@ from sql_rewrite_scorecard import (
     scan_sql_text,
 )
 from sql_rewrite_scorecard.ast_visitors import analyze_query_tokens, collect_not_in_sites
-from sql_rewrite_scorecard.nullability import column_collation, inspect_column_nullability, load_schema_catalog
+from sql_rewrite_scorecard.nullability import column_collation, inspect_column_nullability, load_schema_catalog, notnull_flag
 from sql_rewrite_scorecard.tokens import split_sql_statements, tokenize_sql
 from tests._helpers import load_db
 
@@ -124,6 +124,24 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
             self.assertFalse(nullable.is_not_null)
         finally:
             conn.close()
+
+
+        def test_sqlite_check_is_not_null_forbids_null(self) -> None:
+            conn = load_db(
+                [
+                    "CREATE TABLE c (y INT, CHECK (y IS NOT NULL));",
+                    "CREATE TABLE positive (y INT, CHECK (y > 0));",
+                    "CREATE TABLE joined (y INT, CHECK (y > 0 AND (y IS NOT NULL)));",
+                    "CREATE TABLE either (y INT, CHECK (y IS NOT NULL OR y > 0));",
+                ]
+            )
+            try:
+                self.assertEqual(notnull_flag(conn, "c", "y"), 1)
+                self.assertEqual(notnull_flag(conn, "positive", "y"), 0)
+                self.assertEqual(notnull_flag(conn, "joined", "y"), 1)
+                self.assertEqual(notnull_flag(conn, "either", "y"), 0)
+            finally:
+                conn.close()
 
 
 if __name__ == "__main__":
