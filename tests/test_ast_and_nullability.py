@@ -153,5 +153,39 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
             conn.close()
 
 
+    def test_sqlite_check_quoted_paren_names_stay_nullable(self) -> None:
+        conn = load_db(
+            [
+                'CREATE TABLE t (y INT, "(" INT, ")" INT, '
+                'CHECK ("(" = 0 OR ")" = 1 AND y IS NOT NULL));'
+            ]
+        )
+        try:
+            self.assertEqual(notnull_flag(conn, "t", "y"), 0)
+        finally:
+            conn.close()
+
+    def test_sqlite_temp_table_hides_main_check(self) -> None:
+        conn = load_db(
+            [
+                "CREATE TABLE t (y INT CHECK (y IS NOT NULL));",
+                "CREATE TEMP TABLE t (y INT);",
+            ]
+        )
+        try:
+            self.assertEqual(notnull_flag(conn, "t", "y"), 0)
+        finally:
+            conn.close()
+
+    def test_sqlite_virtual_table_check_stays_nullable(self) -> None:
+        conn = load_db(
+            ["CREATE VIRTUAL TABLE t USING rtree(id, lo, hi, +y CHECK(y IS NOT NULL));"]
+        )
+        try:
+            self.assertEqual(notnull_flag(conn, "t", "y"), 0)
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()
