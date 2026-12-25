@@ -134,6 +134,8 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
                 "CREATE TABLE positive (y INT, CHECK (y > 0));",
                 "CREATE TABLE joined (y INT, CHECK (y > 0 AND (y IS NOT NULL)));",
                 "CREATE TABLE either (y INT, CHECK (y IS NOT NULL OR y > 0));",
+                "CREATE TABLE or_case (y INT, z INT, CHECK (z > 0 OR z < 5 AND y IS NOT NULL));",
+                "CREATE TABLE between_case (y INT, z INT, CHECK (z BETWEEN 1 AND y IS NOT NULL));",
             ]
         )
         try:
@@ -141,9 +143,11 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
             self.assertEqual(notnull_flag(conn, "positive", "y"), 0)
             self.assertEqual(notnull_flag(conn, "joined", "y"), 1)
             self.assertEqual(notnull_flag(conn, "either", "y"), 0)
+            self.assertEqual(notnull_flag(conn, "or_case", "y"), 0)
+            self.assertEqual(notnull_flag(conn, "between_case", "y"), 0)
         finally:
             conn.close()
 
 
 if __name__ == "__main__":
-unittest.main()
+    unittest.main()
