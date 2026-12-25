@@ -392,12 +392,12 @@ def _check_forbids_null(tokens: list[Token], column: str) -> bool:
 
 def _sqlite_check_forbids_null(conn: sqlite3.Connection, table: str, column: str) -> bool:
     if conn.execute(
-            "SELECT 1 FROM sqlite_temp_master WHERE type = 'table' AND name COLLATE NOCASE = ?",
-            (table,),
-        ).fetchone():
-            return False
-        row = conn.execute(
-            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name COLLATE NOCASE = ?",
+        "SELECT 1 FROM sqlite_temp_master WHERE type = 'table' AND name COLLATE NOCASE = ?",
+        (table,),
+    ).fetchone():
+        return False
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name COLLATE NOCASE = ?",
         (table,),
     ).fetchone()
     if row is None or not row[0]:
