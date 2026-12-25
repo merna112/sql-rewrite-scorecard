@@ -359,6 +359,14 @@ def classify_operand(
 
 
 def _check_forbids_null(tokens: list[Token], column: str) -> bool:
+    depth = 0
+    for kind, val in tokens:
+        if val == "(":
+            depth += 1
+        elif val == ")":
+            depth -= 1
+        elif depth == 0 and kind == "WORD" and val.upper() in {"OR", "BETWEEN", "CASE"}:
+            return False
     conjuncts: list[list[Token]] = [[]]
     depth = 0
     for kind, val in tokens:
