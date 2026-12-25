@@ -25,7 +25,11 @@ from sql_rewrite_scorecard import (
 )
 from sql_rewrite_scorecard.ast_visitors import analyze_query_tokens, collect_not_in_sites
 from sql_rewrite_scorecard.nullability import (
-    column_collation, inspect_column_nullability, load_schema_catalog, notnull_flag,)
+    column_collation,
+    inspect_column_nullability,
+    load_schema_catalog,
+    notnull_flag,
+)
 from sql_rewrite_scorecard.tokens import split_sql_statements, tokenize_sql
 from tests._helpers import load_db
 
