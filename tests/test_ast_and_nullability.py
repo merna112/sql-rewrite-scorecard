@@ -156,8 +156,8 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
     def test_sqlite_check_quoted_paren_names_stay_nullable(self) -> None:
         conn = load_db(
             [
-                'CREATE TABLE t (y INT, "(" INT, ")" INT, '
-                'CHECK ("(" = 0 OR ")" = 1 AND y IS NOT NULL));'
+                "CREATE TABLE t (y INT, \"(\" INT, \")\" INT, "
+                "CHECK (\"(\" = 0 OR \")\" = 1 AND y IS NOT NULL));"
             ]
         )
         try:
@@ -170,6 +170,18 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
             [
                 "CREATE TABLE t (y INT CHECK (y IS NOT NULL));",
                 "CREATE TEMP TABLE t (y INT);",
+            ]
+        )
+        try:
+            self.assertEqual(notnull_flag(conn, "t", "y"), 0)
+        finally:
+            conn.close()
+
+    def test_sqlite_temp_view_hides_main_check(self) -> None:
+        conn = load_db(
+            [
+                "CREATE TABLE t (y INT CHECK (y IS NOT NULL));",
+                "CREATE TEMP VIEW t AS SELECT 1 AS y;",
             ]
         )
         try:
