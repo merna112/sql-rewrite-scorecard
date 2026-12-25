@@ -127,23 +127,23 @@ class TestAstVisitorsAndNullability(unittest.TestCase):
             conn.close()
 
 
-        def test_sqlite_check_is_not_null_forbids_null(self) -> None:
-            conn = load_db(
-                [
-                    "CREATE TABLE c (y INT, CHECK (y IS NOT NULL));",
-                    "CREATE TABLE positive (y INT, CHECK (y > 0));",
-                    "CREATE TABLE joined (y INT, CHECK (y > 0 AND (y IS NOT NULL)));",
-                    "CREATE TABLE either (y INT, CHECK (y IS NOT NULL OR y > 0));",
-                ]
-            )
-            try:
-                self.assertEqual(notnull_flag(conn, "c", "y"), 1)
-                self.assertEqual(notnull_flag(conn, "positive", "y"), 0)
-                self.assertEqual(notnull_flag(conn, "joined", "y"), 1)
-                self.assertEqual(notnull_flag(conn, "either", "y"), 0)
-            finally:
-                conn.close()
+    def test_sqlite_check_is_not_null_forbids_null(self) -> None:
+        conn = load_db(
+            [
+                "CREATE TABLE c (y INT, CHECK (y IS NOT NULL));",
+                "CREATE TABLE positive (y INT, CHECK (y > 0));",
+                "CREATE TABLE joined (y INT, CHECK (y > 0 AND (y IS NOT NULL)));",
+                "CREATE TABLE either (y INT, CHECK (y IS NOT NULL OR y > 0));",
+            ]
+        )
+        try:
+            self.assertEqual(notnull_flag(conn, "c", "y"), 1)
+            self.assertEqual(notnull_flag(conn, "positive", "y"), 0)
+            self.assertEqual(notnull_flag(conn, "joined", "y"), 1)
+            self.assertEqual(notnull_flag(conn, "either", "y"), 0)
+        finally:
+            conn.close()
 
 
 if __name__ == "__main__":
-    unittest.main()
+unittest.main()
