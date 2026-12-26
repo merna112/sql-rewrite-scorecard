@@ -118,7 +118,8 @@ CHANGES = {
     "ALTER TABLE t DROP CONSTRAINT t_check1": "a",
     "CREATE TABLE t (a int, b int, CONSTRAINT t_check CHECK (b > 0), CHECK (a IS NOT NULL)); "
     "ALTER TABLE t DROP CONSTRAINT t_check": "a",
-    "CREATE TABLE t (a int, b int, CONSTRAINT t_check CHECK (b > 0), CHECK (a IS NOT NULL)); ALTER TABLE t DROP CONSTRAINT t_check1": "",
+    "CREATE TABLE t (a int, b int, CONSTRAINT t_check CHECK (b > 0), CHECK (a IS NOT NULL)); "
+    "ALTER TABLE t DROP CONSTRAINT t_check1": "",
     "CREATE TABLE t (b int, CONSTRAINT t_a_check CHECK (b > 0)); "
     "ALTER TABLE t ADD COLUMN a int CHECK (a IS NOT NULL); ALTER TABLE t DROP CONSTRAINT t_a_check": "a",
     "CREATE TABLE t (b int, CONSTRAINT t_a_check CHECK (b > 0)); "
