@@ -445,8 +445,23 @@ class PostgresSchema:
     def _drop_constraint(self, table: Table, family: list[Table], constraint: str) -> None:
         # Since version 18 NOT NULL has a generated name such as orders_id_not_null. It can be shortened
         # and it survives a rename, so it does not tell the column.
-        if constraint in table.not_null_names or "not_null" in constraint:
-            self._allow_null(family, table.not_null_names.pop(constraint, None))
+        known = any(
+            constraint in member.constraint_names or constraint in member.not_null_names for member in family
+        )
+        recorded: set[str] = set()
+        for member in family:
+            member.constraint_names.discard(constraint)
+            columns = member.not_null_names.pop(constraint, None)
+            if columns:
+                recorded.update(columns)
+        if recorded:
+            still = {
+                key for member in family for cols in member.not_null_names.values() if cols for key in cols
+            }
+            for key in recorded - still:
+                self._allow_null(family, key)
+        elif not known and "not_null" in constraint:
+            self._allow_null(family, None)
 
     def _rename(self, table: Table, family: list[Table], action: list[Token]) -> None:
         if is_word(action, 0, "TO"):
@@ -457,12 +472,22 @@ class PostgresSchema:
         old, new = _name(action[0]), _name(action[2])
         for member in family:
             names = member.not_null_names
-            if constraint and (old in names or "not_null" in old):
-                names[new] = names.pop(old, None)
-            elif not constraint and old in member.columns:
+            if constraint:
+                known = old in member.constraint_names or old in names
+                if old in member.constraint_names:
+                    member.constraint_names.discard(old)
+                    member.constraint_names.add(new)
+                if old in names:
+                    names[new] = names.pop(old)
+                elif not known and "not_null" in old:
+                    names[new] = None
+            elif old in member.columns:
                 member.columns[new] = member.columns.pop(old)
                 member.columns[new].name = new
-                member.not_null_names = {name: new if key == old else key for name, key in names.items()}
+                member.not_null_names = {
+                    name: ({new if key == old else key for key in cols} if cols else cols)
+                    for name, cols in names.items()
+                }
 
 
 def _quote(name: str) -> str:
