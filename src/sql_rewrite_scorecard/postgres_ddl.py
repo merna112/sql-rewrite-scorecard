@@ -445,9 +445,7 @@ class PostgresSchema:
     def _drop_constraint(self, _table: Table, family: list[Table], constraint: str) -> None:
         # Since version 18 NOT NULL has a generated name such as orders_id_not_null. It can be shortened
         # and it survives a rename, so it does not tell the column.
-        known = any(
-            constraint in member.constraint_names or constraint in member.not_null_names for member in family
-        )
+        known = any(constraint in member.constraint_names or constraint in member.not_null_names for member in family)
         unknown = any(member.not_null_names.get(constraint, True) is None for member in family)
         recorded: set[str] = set()
         for member in family:
@@ -456,9 +454,7 @@ class PostgresSchema:
             if columns:
                 recorded.update(columns)
         if recorded:
-            still = {
-                key for member in family for cols in member.not_null_names.values() if cols for key in cols
-            }
+            still = {key for member in family for cols in member.not_null_names.values() if cols for key in cols}
             for key in recorded - still:
                 self._allow_null(family, key)
         elif unknown or (not known and "not_null" in constraint):
