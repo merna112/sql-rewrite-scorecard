@@ -149,5 +149,21 @@ class TestRule13MinLimit(unittest.TestCase):
             conn.close()
 
 
+    def test_fetch_alias_is_not_a_fetch_clause(self) -> None:
+        conn = multi_rule_schema_conn()
+        try:
+            for sql in (
+                "SELECT m.note AS fetch FROM m ORDER BY m.note ASC LIMIT 1",
+                "SELECT m.note fetch FROM m ORDER BY m.note ASC LIMIT 1",
+                "SELECT m.note AS fetch FROM m ORDER BY m.note ASC "
+                "FETCH FIRST 1 ROW ONLY",
+            ):
+                findings = scan_sql_text(conn, sql, rules="rule13")
+                self.assertEqual(len(findings), 1, sql)
+                self.assertFalse(findings[0].allowed, sql)
+                self.assertEqual(findings[0].rule, "rule13", sql)
+        finally:
+            conn.close()
+
 if __name__ == "__main__":
     unittest.main()

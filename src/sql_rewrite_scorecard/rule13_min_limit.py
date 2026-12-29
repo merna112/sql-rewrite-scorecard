@@ -34,7 +34,11 @@ def _has_limit_one(branch_tokens: list[Token]) -> bool:
     WITH TIES and a positive OFFSET do not qualify.
     """
     limit_clauses = extract_clause_slices(branch_tokens, frozenset({"LIMIT"}))
-    fetch_clauses = extract_clause_slices(branch_tokens, frozenset({"FETCH"}))
+    fetch_clauses = [
+        clause
+        for clause in extract_clause_slices(branch_tokens, frozenset({"FETCH"}))
+        if clause and is_word(clause, 0, "FIRST", "NEXT")
+    ]
     if len(limit_clauses) + len(fetch_clauses) != 1:
         return False
     limit_tokens = limit_clauses[0] if limit_clauses else []
