@@ -141,10 +141,10 @@ class TestRule13MinLimit(unittest.TestCase):
             self.assertEqual(len(nulls_last), 1)
             self.assertTrue(nulls_last[0].allowed)
             self.assertEqual(nulls_last[0].rule, "rule13")
-            ties = scan_sql_text(conn, "SELECT m.note FROM m ORDER BY m.note ASC FETCH FIRST 1 ROW WITH TIES", rules="rule13")
-            offset = scan_sql_text(conn, "SELECT m.note FROM m ORDER BY m.note ASC OFFSET 1 ROW FETCH FIRST 1 ROW ONLY", rules="rule13")
-            self.assertEqual(ties, [])
-            self.assertEqual(offset, [])
+
+            for sql in ("SELECT m.note FROM m ORDER BY m.note ASC FETCH FIRST 1 ROW WITH TIES",
+                        "SELECT m.note FROM m ORDER BY m.note ASC OFFSET 1 ROW FETCH FIRST 1 ROW ONLY"):
+                self.assertEqual(scan_sql_text(conn, sql, rules="rule13"), [], sql)
         finally:
             conn.close()
 
