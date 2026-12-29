@@ -1,7 +1,7 @@
 # Copyright 2026 Zuhal Karadavut
 # SPDX-License-Identifier: Apache-2.0
 
-"""Rule 13: MIN(x) vs ORDER BY x ASC LIMIT 1 equivalence when x can be NULL."""
+"""Rule 13: MIN(x) vs ORDER BY x ASC LIMIT 1 / FETCH FIRST 1 ROW ONLY."""
 
 from __future__ import annotations
 
@@ -29,23 +29,41 @@ from sql_rewrite_scorecard.tokens import (
 
 
 def _has_limit_one(branch_tokens: list[Token]) -> bool:
-    """Return True when the query branch has a top-level LIMIT 1 (with no positive OFFSET)."""
+    """Return True for LIMIT 1 or FETCH FIRST/NEXT 1 ROW(S) ONLY.
+
+    WITH TIES and a positive OFFSET do not qualify.
+    """
     limit_clauses = extract_clause_slices(branch_tokens, frozenset({"LIMIT"}))
-    if len(limit_clauses) != 1:
+    fetch_clauses = extract_clause_slices(branch_tokens, frozenset({"FETCH"}))
+    if len(limit_clauses) + len(fetch_clauses) != 1:
         return False
-    limit_tokens = limit_clauses[0]
+    limit_tokens = limit_clauses[0] if limit_clauses else []
+    fetch_tokens = fetch_clauses[0] if fetch_clauses else []
     is_limit_one = limit_tokens == [("NUM", "1")] or (
         len(limit_tokens) == 3
         and limit_tokens[0] == ("NUM", "0")
         and is_punct(limit_tokens, 1, ",")
         and limit_tokens[2] == ("NUM", "1")
+    ) or (
+        len(fetch_tokens) == 4
+        and is_word(fetch_tokens, 0, "FIRST", "NEXT")
+        and fetch_tokens[1] == ("NUM", "1")
+        and is_word(fetch_tokens, 2, "ROW", "ROWS")
+        and is_word(fetch_tokens, 3, "ONLY")
     )
     if not is_limit_one:
         return False
     offset_clauses = extract_clause_slices(branch_tokens, frozenset({"OFFSET"}))
-    if offset_clauses:
-        return offset_clauses == [[("NUM", "0")]]
-    return True
+    if not offset_clauses:
+        return True
+    if len(offset_clauses) != 1:
+        return False
+    offset_tokens = offset_clauses[0]
+    return offset_tokens == [("NUM", "0")] or (
+        len(offset_tokens) == 2
+        and offset_tokens[0] == ("NUM", "0")
+        and is_word(offset_tokens, 1, "ROW", "ROWS")
+    )
 
 
 def _parse_first_order_item(branch_tokens: list[Token]) -> tuple[list[Token], bool, bool] | None:
@@ -98,7 +116,7 @@ def check_rule13_min_limit(
     line: int,
     stmt_sql: str,
 ) -> list[QueryFinding]:
-    """Check Rule 13: ORDER BY x ASC LIMIT 1 equivalence to MIN(x) when x can be NULL."""
+    """Check Rule 13: ORDER BY x ASC LIMIT 1 / FETCH FIRST 1 ROW ONLY vs MIN(x)."""
     if not _has_limit_one(branch_tokens):
         return []
     parsed = _parse_first_order_item(branch_tokens)
